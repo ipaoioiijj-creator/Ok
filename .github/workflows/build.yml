@@ -1,0 +1,53 @@
+name: Build Mystery Shop
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать репозиторий
+        uses: actions/checkout@v5
+
+      - name: Распаковать архив с исходниками
+        run: unzip -o mystery-shop-source.zip
+
+      - name: Записать версии
+        run: |
+          cat > mystery-shop/gradle.properties << 'EOF'
+          org.gradle.jvmargs=-Xmx2G
+          org.gradle.parallel=true
+
+          minecraft_version=1.21.11
+          yarn_mappings=1.21.11+build.6
+          loader_version=0.20.1
+          loom_version=1.20-SNAPSHOT
+          fabric_version=0.141.7+1.21.11
+
+          mod_version=1.0.0
+          maven_group=com.mysteryshop
+          archives_base_name=mystery-shop
+          EOF
+
+      - name: Установить Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Установить Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.0
+
+      - name: Собрать мод
+        working-directory: mystery-shop
+        run: gradle build
+
+      - name: Выложить jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: mystery-shop-jar
+          path: mystery-shop/build/libs/*.jar
